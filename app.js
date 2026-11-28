@@ -977,7 +977,7 @@
   try { var st = Number(localStorage.getItem('vp.plstep')); if (st > 0) PL.step = st; } catch (e) {}
   function plLocked() { return !!document.pointerLockElement || PL.fake; }
   function plRequest() {
-    if (plLocked() || screen === 'login') return;
+    if (PL.off || plLocked() || screen === 'login') return;
     var el = document.body;
     try {
       var r = el.requestPointerLock && el.requestPointerLock();
@@ -994,7 +994,11 @@
     PL.last = PL.on ? 'frecce attive' : 'frecce spente'; dbg();
     if (PL.on) arrowsWork();
   });
-  document.addEventListener('pointerlockerror', function () { PL.last = 'lock non supportato'; dbg(); });
+  document.addEventListener('pointerlockerror', function () {
+    PL.last = 'lock non supportato'; PL.off = true; dbg();
+    try { localStorage.setItem('vp.nolock', '1'); } catch (e) {}
+  });
+  try { if (localStorage.getItem('vp.nolock') === '1') PL.off = true; } catch (e) {}
   document.addEventListener('mousemove', function (e) {
     if (!plLocked() || screen === 'login') return;
     PL.ax += e.movementX || 0; PL.ay += e.movementY || 0;
