@@ -108,7 +108,7 @@ img{width:160px;height:160px;float:right;border-radius:20px}
 <img src="__ICON__" alt="">
 <h1>Installa __NAME__ sulla TV</h1>
 <div>Premi <b>Installa</b>. Poi: DNS della TV su "Automatico", riavvia la TV e trovi l'app in fondo all'elenco delle app.</div>
-<button id="bi" onclick="installa()">Installa</button><button id="bu" class="sec" onclick="disinstalla()">Disinstalla</button>
+<button id="bn" onclick="installaNuovo()">Installa</button><button id="bi" class="sec" onclick="installa()">Metodo vecchio</button><button id="bu" class="sec" onclick="disinstalla()">Disinstalla</button>
 <div id="msg"></div>
 <div id="info"></div>
 <script>
@@ -117,7 +117,7 @@ function msg(t, ok) { var m = document.getElementById('msg'); m.textContent = t;
 function info() {
   var out = [];
   function get(fn) { try { return typeof window[fn] === 'function' ? String(window[fn]()) : '-'; } catch (e) { return 'errore'; } }
-  out.push('Hisense_installApp: ' + (typeof window.Hisense_installApp));
+  out.push('Hisense_installApp: ' + (typeof window.Hisense_installApp) + ' · HiUtils_createRequest: ' + (typeof window.HiUtils_createRequest));
   out.push('Modello: ' + get('Hisense_GetModelName') + ' · Firmware: ' + get('Hisense_GetFirmWareVersion') + ' · Paese: ' + get('Hisense_GetCountryCode'));
   out.push('Pagina: ' + location.href);
   out.push(navigator.userAgent);
@@ -145,7 +145,62 @@ function installa() {
     });
   } catch (e) { msg('Errore: ' + e.message, false); }
 }
+// Metodo per firmware recenti (idea dal progetto vidaa-edge, licenza MIT): si aggiunge
+// l'app all'elenco websdk/Appinfo.json della TV. Prima si salva una copia sul computer.
+var APPINFO = { path: 'websdk/Appinfo.json', mode: 6 };
+function leggiElenco() {
+  var r = window.HiUtils_createRequest('fileRead', APPINFO);
+  if (!r || !r.ret) return null;
+  return r.msg;
+}
+function backup(txt, cb) {
+  var x = new XMLHttpRequest();
+  x.open('POST', '/backup', true);
+  x.onreadystatechange = function () { if (x.readyState === 4) cb(x.status === 200); };
+  x.send(txt);
+}
+function oggi() { return new Date().toISOString().split('T')[0]; }
+function installaNuovo() {
+  if (typeof window.HiUtils_createRequest !== 'function') {
+    msg('Metodo nuovo non disponibile su questa TV: provo il metodo vecchio.', false);
+    installa(); return;
+  }
+  var txt;
+  try { txt = leggiElenco(); } catch (e) { msg('Lettura elenco app fallita: ' + e.message, false); return; }
+  var data;
+  if (txt === null) { data = { AppInfo: [] }; txt = ''; }
+  else { try { data = JSON.parse(txt); } catch (e) { msg('Elenco app illeggibile: non tocco niente.', false); return; } }
+  if (!data || Object.prototype.toString.call(data.AppInfo) !== '[object Array]') { msg('Elenco app in formato inatteso: non tocco niente.', false); log('appinfo inatteso: ' + txt.slice(0, 300)); return; }
+  log('appinfo letto: ' + (txt ? data.AppInfo.length + ' app' : 'vuoto'));
+  backup(txt || '{"AppInfo":[]}', function (ok) {
+    if (!ok) { msg('Non riesco a salvare la copia di sicurezza sul computer: mi fermo.', false); return; }
+    var app = { Id: APP_ID, AppName: APP_NAME, Title: APP_NAME, URL: APP_URL, StartCommand: APP_URL,
+      IconURL: ICON, Icon_96: ICON, Image: ICON, Thumb: ICON, Type: 'Browser', InstallTime: oggi(),
+      RunTimes: 0, StoreType: 'custom', PreInstall: false };
+    var i, found = -1;
+    for (i = 0; i < data.AppInfo.length; i++) if (data.AppInfo[i].Id === APP_ID) found = i;
+    if (found >= 0) data.AppInfo[found] = app; else data.AppInfo.push(app);
+    try {
+      var r = window.HiUtils_createRequest('fileWrite', { path: APPINFO.path, mode: APPINFO.mode, writedata: JSON.stringify(data) });
+      log('fileWrite ret=' + (r && r.ret) + ' msg=' + (r && r.msg));
+      if (r && r.ret) msg('Installata (metodo nuovo)! DNS su Automatico, poi stacca la spina della TV 20 secondi.', true);
+      else msg('La TV ha rifiutato la scrittura: ' + (r && r.msg), false);
+    } catch (e) { msg('Errore: ' + e.message, false); }
+  });
+}
+function log(t) { fetch('/log?' + encodeURIComponent(t)).catch(function(){}); }
+function disinstallaNuovo() {
+  var txt = leggiElenco(); if (!txt) return false;
+  var data = JSON.parse(txt), keep = [], i;
+  for (i = 0; i < data.AppInfo.length; i++) if (data.AppInfo[i].Id !== APP_ID) keep.push(data.AppInfo[i]);
+  if (keep.length === data.AppInfo.length) return false;
+  data.AppInfo = keep;
+  var r = window.HiUtils_createRequest('fileWrite', { path: APPINFO.path, mode: APPINFO.mode, writedata: JSON.stringify(data) });
+  log('uninstall fileWrite ret=' + (r && r.ret));
+  return r && r.ret;
+}
 function disinstalla() {
+  try { if (typeof window.HiUtils_createRequest === 'function' && disinstallaNuovo()) { msg('Tolta (metodo nuovo). Riavvia la TV.', true); return; } } catch (e) { log('uninstall nuovo errore ' + e.message); }
   if (typeof window.Hisense_uninstallApp !== 'function') { msg('Funzione di disinstallazione assente.', false); return; }
   try {
     window.Hisense_uninstallApp(APP_ID + 'debug', function (status) {
@@ -154,7 +209,7 @@ function disinstalla() {
   } catch (e) { msg('Errore: ' + e.message, false); }
 }
 info();
-document.getElementById('bi').focus();
+document.getElementById('bn').focus();
 </script></body></html>"""
 PAGE = (PAGE.replace("__NAME__", APP_NAME).replace("__ID__", APP_ID)
         .replace("__URL__", APP_URL).replace("__ICON__", ICON_URL)).encode("utf-8")
@@ -175,6 +230,18 @@ class Web(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(PAGE)))
         self.end_headers()
         self.wfile.write(PAGE)
+
+    def do_POST(self):
+        if self.path != "/backup":
+            self.send_response(404); self.end_headers(); return
+        n = int(self.headers.get("Content-Length", "0") or 0)
+        body = self.rfile.read(n)
+        import time
+        name = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Appinfo-copia-%s.json" % time.strftime("%Y%m%d-%H%M%S"))
+        with open(name, "wb") as f:
+            f.write(body)
+        print("  [COPIA] elenco app della TV salvato in %s (%d byte)" % (name, len(body)))
+        self.send_response(200); self.send_header("Content-Length", "0"); self.end_headers()
 
     def log_message(self, *a):
         pass
