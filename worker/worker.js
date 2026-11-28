@@ -47,7 +47,9 @@ export default {
   async fetch(request, env) {
     const origins = list(env.ALLOWED_ORIGINS, "https://uptekspa.github.io");
     const origin = request.headers.get("Origin") || "";
-    const h = cors(origin, origins);
+    // la stessa origine del proxy (app aperta da *.vercel.app) è sempre ammessa
+    const self = new URL(request.url).origin.toLowerCase();
+    const h = cors(origin, origins.concat([self]));
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (request.method !== "GET") return fail(405, "metodo non consentito", h);

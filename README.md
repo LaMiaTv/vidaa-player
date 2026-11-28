@@ -45,7 +45,7 @@ Il proxy serve quindi **solo per le API**, non per il video.
 3. Come nome scrivi `vidaa-proxy` e premi **Deploy**.
 4. Premi **Edit code**, cancella tutto, incolla il contenuto di [`worker/worker.js`](worker/worker.js) e premi **Deploy**.
 5. Copia l'indirizzo del worker, tipo `https://vidaa-proxy.NOMEACCOUNT.workers.dev`.
-6. Mettilo nel campo **Proxy** della schermata di accesso sulla TV, oppure scrivilo in [`config.js`](config.js) così è già pronto.
+6. (Fatto: in uso https://vidaa-player.vercel.app/api/proxy su Vercel.) Mettilo nel campo **Proxy** della schermata di accesso sulla TV, oppure scrivilo in [`config.js`](config.js) così è già pronto.
 
 Il worker non è un proxy aperto: risponde solo all'app (`https://uptekspa.github.io`) e solo per
 `player_api.php`, `get.php`, `xmltv.php` (e liste `.m3u` se `ALLOW_M3U=1`). Facoltativo: in

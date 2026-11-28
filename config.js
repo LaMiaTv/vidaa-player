@@ -2,5 +2,5 @@
 window.VP_CONFIG = {
   // Indirizzo del proxy Cloudflare Worker, es. "https://vidaa-proxy.NOME.workers.dev/"
   // oppure del proxy IIS, es. "https://tuodominio.it/proxy.asp".
-  proxy: ""
+  proxy: "https://vidaa-player.vercel.app/api/proxy"
 };
