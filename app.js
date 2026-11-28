@@ -932,7 +932,7 @@
   var lastKey = '';
   function dbg() {
     var d = $('dbg');
-    if (d) d.textContent = (window.innerWidth || '?') + 'x' + (window.innerHeight || '?') + (lastKey ? ' · tasto ' + lastKey : '');
+    if (d) d.textContent = (window.innerWidth || '?') + 'x' + (window.innerHeight || '?') + (lastKey ? ' · tasto ' + lastKey : '') + (typeof PL !== 'undefined' && PL.last ? ' · ' + PL.last : '');
   }
   window.addEventListener('resize', fit);
   window.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); });
@@ -967,6 +967,55 @@
       if (is(k, 'BACK')) lastBackKey = Date.now();
       e.preventDefault(); e.stopPropagation();
     }
+  }, true);
+
+  // ---------------------------------------------------------------- frecce tramite la "manina"
+  // Nel browser VIDAA le frecce muovono il puntatore e non arrivano alla pagina. Con il
+  // "Pointer Lock" del browser il puntatore sparisce e la pagina riceve solo i suoi spostamenti:
+  // li trasformiamo in Su/Giù/Destra/Sinistra, e il clic (tasto OK) in OK.
+  var PL = { on: false, ax: 0, ay: 0, step: 24, last: '' };
+  try { var st = Number(localStorage.getItem('vp.plstep')); if (st > 0) PL.step = st; } catch (e) {}
+  function plLocked() { return !!document.pointerLockElement || PL.fake; }
+  function plRequest() {
+    if (plLocked() || screen === 'login') return;
+    var el = document.body;
+    try {
+      var r = el.requestPointerLock && el.requestPointerLock();
+      if (r && r.catch) r.catch(function (e) { PL.last = 'lock rifiutato'; dbg(); });
+    } catch (e) { PL.last = 'lock errore'; dbg(); }
+  }
+  function plKey(k) {
+    lastKey = 'manina→' + k; dbg();
+    if (screen === 'browse') browseKey(k);
+    else if (screen === 'player') playerKey(k);
+  }
+  document.addEventListener('pointerlockchange', function () {
+    PL.on = !!document.pointerLockElement; PL.ax = PL.ay = 0;
+    PL.last = PL.on ? 'frecce attive' : 'frecce spente'; dbg();
+    if (PL.on) arrowsWork();
+  });
+  document.addEventListener('pointerlockerror', function () { PL.last = 'lock non supportato'; dbg(); });
+  document.addEventListener('mousemove', function (e) {
+    if (!plLocked() || screen === 'login') return;
+    PL.ax += e.movementX || 0; PL.ay += e.movementY || 0;
+    var n = 0;
+    while (Math.abs(PL.ay) >= PL.step && n < 3) { plKey(PL.ay > 0 ? 40 : 38); PL.ay += PL.ay > 0 ? -PL.step : PL.step; n++; }
+    if (Math.abs(PL.ay) < PL.step / 2) {
+      n = 0;
+      while (Math.abs(PL.ax) >= PL.step * 1.5 && n < 2) { plKey(PL.ax > 0 ? 39 : 37); PL.ax += PL.ax > 0 ? -PL.step * 1.5 : PL.step * 1.5; n++; }
+    }
+    // gli spostamenti piccoli si "dimenticano" piano piano
+    clearTimeout(PL.t); PL.t = setTimeout(function () { PL.ax = PL.ay = 0; }, 400);
+  });
+  document.addEventListener('click', function (e) {
+    if (screen === 'login') return;
+    if (plLocked()) {
+      e.preventDefault(); e.stopPropagation();
+      plKey(13);
+      return;
+    }
+    // primo OK nella pagina: attiva le frecce (il clic sulla riga vale comunque)
+    plRequest();
   }, true);
 
   // clic del mouse / puntatore del telecomando
@@ -1016,5 +1065,5 @@
   }
 
   // per i test
-  window.__vp = { parseM3U: parseM3U, m3uAsXtream: m3uAsXtream, fixStreamUrl: fixStreamUrl, proxify: proxify, cfg: cfg };
+  window.__vp = { PL: PL, parseM3U: parseM3U, m3uAsXtream: m3uAsXtream, fixStreamUrl: fixStreamUrl, proxify: proxify, cfg: cfg };
 })();
