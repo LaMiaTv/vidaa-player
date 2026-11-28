@@ -66,3 +66,20 @@ GitHub Pages: Settings → Pages → Deploy from a branch → `main` / `(root)`.
 ## Licenze
 
 `vendor/hls.min.js` è hls.js (Apache 2.0), vedi `vendor/hls.LICENSE`.
+
+## Installarla come app sulla TV (frecce e Indietro veri)
+
+Nel browser VIDAA le frecce muovono la "manina" e Indietro esce: la pagina riceve solo OK, CH+/CH- e i numeri
+(per questo nel browser si naviga con 2/8/4/6/5/0). Installata come app, invece, riceve tutti i tasti.
+
+Con un Mac (o PC con Python 3) sulla stessa rete della TV:
+
+```
+curl -O https://lamiatv.github.io/vidaa-player/installer/installa-app.py
+sudo python3 installa-app.py
+```
+
+Poi seguire le istruzioni stampate: DNS della TV = indirizzo del computer, aprire `https://vidaahub.com` dal
+browser della TV, premere **Installa**, rimettere il DNS su Automatico e riavviare la TV.
+Il programma risponde da sé solo per `vidaahub.com`; tutti gli altri indirizzi vengono girati a 1.1.1.1.
+Non è garantito: su alcuni firmware Hisense ha tolto la funzione di installazione.

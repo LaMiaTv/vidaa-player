@@ -752,7 +752,8 @@
   function showOsd(auto) {
     var it = playItem;
     $('osd-name').textContent = (it.num != null && isLive() ? it.num + '  ' : '') + it.name;
-    $('osd-hint').textContent = isLive()
+    var arrows = document.body.classList.contains('arrows');
+    $('osd-hint').textContent = arrows ? (isLive() ? 'Su/Giù cambia canale · OK info · Indietro lista' : '◀ ▶ indietro/avanti 30 s · OK pausa · Indietro lista') : isLive()
       ? 'CH+/CH- o 2/8 cambia canale · 5 info · 0 torna alla lista'
       : '4/6 indietro/avanti 30 s · 5 pausa · 0 torna alla lista';
     $('osd-bar').classList.toggle('hidden', isLive());
@@ -892,6 +893,7 @@
   // ---------------------------------------------------------------- tastiera / telecomando
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode || e.which;
+    if (k >= 37 && k <= 40) arrowsWork();
     lastKey = String(k); dbg();
     var ae = document.activeElement;
     // Nei campi di testo il tasto Canc/Backspace serve a cancellare
@@ -927,6 +929,15 @@
   // Il tasto Indietro della TV fa "pagina precedente": teniamo una voce finta nella cronologia
   // e la usiamo come Indietro dentro l'app. Al livello più alto si esce davvero.
   var lastBackKey = 0;
+  // Se arrivano le frecce (modalità app) mostriamo i comandi normali invece dei numeri
+  var ARROW_HINT = 'Frecce per muoverti · OK apri · Indietro torna · Rosso: preferito';
+  function arrowsWork() {
+    if (document.body.classList.contains('arrows')) return;
+    document.body.classList.add('arrows');
+    var el = document.querySelector('.keys'); if (el) el.textContent = ARROW_HINT;
+    try { localStorage.setItem('vp.arrows', '1'); } catch (e) {}
+  }
+  try { if (localStorage.getItem('vp.arrows') === '1') setTimeout(arrowsWork, 0); } catch (e) {}
   function exitApp() {
     try { if (typeof window.Hisense_Exit === 'function') { window.Hisense_Exit(); return; } } catch (e) {}
     try { window.close(); } catch (e) {}
