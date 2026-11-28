@@ -341,10 +341,18 @@
     var end = Math.min(this.items.length, this.top + rows);
     var html = '';
     for (var i = this.top; i < end; i++) {
-      html += '<div class="row' + (i === this.idx ? ' cur' : '') + '" data-i="' + i + '">' + this.render(this.items[i], i) + '</div>';
+      html += '<div tabindex="0" class="row' + (i === this.idx ? ' cur' : '') + '" data-i="' + i + '">' + this.render(this.items[i], i) + '</div>';
     }
     if (this.items.length > rows) html += '<div class="scroll-info">' + (this.idx + 1) + ' / ' + this.items.length + '</div>';
     this.el.innerHTML = html;
+    this.focusCur();
+  };
+  // Il browser della TV usa la "manina" se nella pagina non c'è niente di selezionabile:
+  // teniamo il fuoco del browser sulla riga corrente, così le frecce spostano la selezione.
+  List.prototype.focusCur = function () {
+    if (screen !== 'browse' || this.colIndex !== col) return;
+    var r = this.el.querySelector('.row.cur');
+    if (r && document.activeElement !== r) { try { r.focus({ preventScroll: true }); } catch (e) { r.focus(); } }
   };
 
   function logoHtml(src) {
@@ -482,6 +490,8 @@
   function setCol(c) {
     col = c;
     ['col-menu', 'col-cats', 'col-items'].forEach(function (id, i) { $(id).classList.toggle('active', i === c); });
+    var L = [lists.menu, lists.cats, lists.items][c];
+    if (L) L.focusCur();
   }
 
   function startBrowse() {
@@ -491,6 +501,7 @@
       lists.menu = new List($('list-menu'), renderSimple);
       lists.cats = new List($('list-cats'), renderSimple);
       lists.items = new List($('list-items'), renderItem);
+      lists.menu.colIndex = 0; lists.cats.colIndex = 1; lists.items.colIndex = 2;
     }
     $('account').innerHTML = P.accountText();
     var last = cfg.last || {};
@@ -825,6 +836,27 @@
       L.draw();
       browseKey(13);
     });
+    // il browser ha spostato il fuoco da solo (navigazione con le frecce gestita dalla TV)
+    el.addEventListener('focusin', function (ev) {
+      var t = ev.target;
+      if (!t || !t.getAttribute || t.getAttribute('data-i') == null || screen !== 'browse') return;
+      var L = lists[listName];
+      var i = Number(t.getAttribute('data-i'));
+      if (i === L.idx && col === colIndex) return;
+      var colChanged = col !== colIndex;
+      if (colChanged) {
+        col = colIndex;
+        ['col-menu', 'col-cats', 'col-items'].forEach(function (id, j) { $(id).classList.toggle('active', j === colIndex); });
+      }
+      if (i !== L.idx || colChanged) {
+        L.idx = i;
+        var rows = L.rows();
+        if (i === L.top && L.top > 0) L.top = i - 1;
+        else if (i === L.top + rows - 1 && i < L.items.length - 1) L.top = i - rows + 2;
+        L.draw();
+        if (colIndex === 1 && !colChanged) scheduleLoadItems();
+      }
+    });
     el.addEventListener('wheel', function (ev) {
       if (screen !== 'browse') return;
       var L = lists[listName];
@@ -867,13 +899,32 @@
     if (screen === 'login') handled = loginKey(k, e);
     else if (screen === 'browse') handled = browseKey(k);
     else if (screen === 'player') handled = playerKey(k);
-    if (handled) { e.preventDefault(); e.stopPropagation(); }
+    if (handled) {
+      if (is(k, 'BACK')) lastBackKey = Date.now();
+      e.preventDefault(); e.stopPropagation();
+    }
   }, true);
 
   // clic del mouse / puntatore del telecomando
   $('btn-login').addEventListener('click', function () { doLogin(true); });
   $('tab-xtream').addEventListener('click', function () { setMode('xtream'); loginFocusTo(0); });
   $('tab-m3u').addEventListener('click', function () { setMode('m3u'); loginFocusTo(1); });
+
+  // ---------------------------------------------------------------- tasto Indietro del browser
+  // Il tasto Indietro della TV fa "pagina precedente": teniamo una voce finta nella cronologia
+  // e la usiamo come Indietro dentro l'app. Al livello più alto si esce davvero.
+  var lastBackKey = 0;
+  function armBack() { try { history.pushState({ vp: 1 }, '', location.href); } catch (e) {} }
+  window.addEventListener('popstate', function () {
+    if (Date.now() - lastBackKey < 600) { armBack(); return; } // già gestito dal tasto
+    var stay = true;
+    if (screen === 'player') exitPlayer();
+    else if (screen === 'browse') stay = browseKey(KEY.BACK[0]);
+    else stay = false;
+    if (stay) armBack();
+    else history.back();
+  });
+  armBack();
 
   // ---------------------------------------------------------------- avvio
   if ((cfg.mode === 'xtream' && cfg.server && cfg.user) || (cfg.mode === 'm3u' && cfg.m3u)) {

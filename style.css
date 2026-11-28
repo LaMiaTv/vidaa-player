@@ -64,3 +64,4 @@ button { font: inherit; }
 
 .dbg { font-size: 18px; color: #4a5562; padding: 0 12px; }
 .row { cursor: pointer; }
+.row:focus { outline: none; }
