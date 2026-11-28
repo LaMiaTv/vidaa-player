@@ -341,7 +341,7 @@
     var end = Math.min(this.items.length, this.top + rows);
     var html = '';
     for (var i = this.top; i < end; i++) {
-      html += '<div class="row' + (i === this.idx ? ' cur' : '') + '">' + this.render(this.items[i], i) + '</div>';
+      html += '<div class="row' + (i === this.idx ? ' cur' : '') + '" data-i="' + i + '">' + this.render(this.items[i], i) + '</div>';
     }
     if (this.items.length > rows) html += '<div class="scroll-info">' + (this.idx + 1) + ' / ' + this.items.length + '</div>';
     this.el.innerHTML = html;
@@ -812,9 +812,54 @@
     return false;
   }
 
+  // ---------------------------------------------------------------- puntatore del telecomando / mouse
+  function bindPointer(colIndex, listName) {
+    var el = $(['list-menu', 'list-cats', 'list-items'][colIndex]);
+    el.addEventListener('click', function (ev) {
+      var t = ev.target;
+      while (t && t !== el && !(t.getAttribute && t.getAttribute('data-i'))) t = t.parentNode;
+      if (!t || t === el || screen !== 'browse') return;
+      var L = lists[listName];
+      L.idx = Number(t.getAttribute('data-i'));
+      setCol(colIndex);
+      L.draw();
+      browseKey(13);
+    });
+    el.addEventListener('wheel', function (ev) {
+      if (screen !== 'browse') return;
+      var L = lists[listName];
+      var n = Math.max(0, Math.min(L.idx + (ev.deltaY > 0 ? 3 : -3), L.items.length - 1));
+      if (n !== L.idx) { L.idx = n; L.draw(); }
+      ev.preventDefault();
+    }, { passive: false });
+  }
+  bindPointer(0, 'menu'); bindPointer(1, 'cats'); bindPointer(2, 'items');
+  $('video').addEventListener('click', function () { if (screen === 'player') playerKey(13); });
+
+  // ---------------------------------------------------------------- adatta allo schermo
+  // L'app è disegnata a 1920x1080: se il browser della TV ha una finestra diversa la si scala.
+  function fit() {
+    var w = window.innerWidth || document.documentElement.clientWidth || 1920;
+    var h = window.innerHeight || document.documentElement.clientHeight || 1080;
+    var sc = Math.min(w / 1920, h / 1080);
+    document.body.style.transform = sc === 1 ? '' : 'scale(' + sc + ')';
+    window.scrollTo(0, 0);
+    dbg();
+  }
+  var lastKey = '';
+  function dbg() {
+    var d = $('dbg');
+    if (d) d.textContent = (window.innerWidth || '?') + 'x' + (window.innerHeight || '?') + (lastKey ? ' · tasto ' + lastKey : '');
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); });
+  fit();
+  setTimeout(fit, 500);
+
   // ---------------------------------------------------------------- tastiera / telecomando
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode || e.which;
+    lastKey = String(k); dbg();
     var ae = document.activeElement;
     // Nei campi di testo il tasto Canc/Backspace serve a cancellare
     if (k === 8 && ae && ae.tagName === 'INPUT' && screen === 'login') return;
