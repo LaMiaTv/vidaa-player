@@ -3,7 +3,7 @@
 import worker from "../worker/worker.js";
 
 const env = {
-  ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS || "https://uptekspa.github.io",
+  ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS || "https://lamiatv.github.io,https://uptekspa.github.io",
   ALLOWED_HOSTS: process.env.ALLOWED_HOSTS || "",
   ALLOW_M3U: process.env.ALLOW_M3U || "1",
   USER_AGENT: process.env.USER_AGENT || "",

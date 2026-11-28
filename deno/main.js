@@ -3,7 +3,7 @@
 import worker from "../worker/worker.js";
 
 const env = {
-  ALLOWED_ORIGINS: Deno.env.get("ALLOWED_ORIGINS") || "https://uptekspa.github.io",
+  ALLOWED_ORIGINS: Deno.env.get("ALLOWED_ORIGINS") || "https://lamiatv.github.io,https://uptekspa.github.io",
   ALLOWED_HOSTS: Deno.env.get("ALLOWED_HOSTS") || "",
   ALLOW_M3U: Deno.env.get("ALLOW_M3U") || "1",
   USER_AGENT: Deno.env.get("USER_AGENT") || "",

@@ -11,7 +11,7 @@
 // Il video NON passa di qui: la TV lo carica direttamente dal provider.
 //
 // Variabili (Cloudflare > Worker > Settings > Variables), tutte facoltative:
-//   ALLOWED_ORIGINS  elenco separato da virgole. Predefinito: https://uptekspa.github.io
+//   ALLOWED_ORIGINS  elenco separato da virgole. Predefinito: https://lamiatv.github.io
 //   ALLOWED_HOSTS    elenco separato da virgole di host o host:porta. Vuoto = qualsiasi.
 //   ALLOW_M3U        "1" per permettere anche liste .m3u / .m3u8
 //   USER_AGENT       User-Agent inviato al provider. Predefinito: VLC/3.0.20 LibVLC/3.0.20
@@ -45,7 +45,7 @@ function fail(status, msg, h) {
 
 export default {
   async fetch(request, env) {
-    const origins = list(env.ALLOWED_ORIGINS, "https://uptekspa.github.io");
+    const origins = list(env.ALLOWED_ORIGINS, "https://lamiatv.github.io,https://uptekspa.github.io");
     const origin = request.headers.get("Origin") || "";
     // la stessa origine del proxy (app aperta da *.vercel.app) è sempre ammessa
     const self = new URL(request.url).origin.toLowerCase();

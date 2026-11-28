@@ -5,7 +5,7 @@
 ' Nell'app, campo "Proxy": https://tuodominio.it/percorso/proxy.asp
 
 TARGET_BASE = "http://SERVER:PORTA"                 ' server Xtream (senza / finale)
-ALLOWED_ORIGIN = "https://uptekspa.github.io"        ' origine dell'app
+ALLOWED_ORIGIN = "https://lamiatv.github.io"        ' origine dell'app
 
 Response.CodePage = 65001
 Response.Charset = "utf-8"

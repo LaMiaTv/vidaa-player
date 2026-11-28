@@ -3,7 +3,7 @@
 Lettore IPTV da aprire nel browser delle TV Hisense VIDAA (provato con Chrome 111).
 Accesso con server Xtream (server, utente, password) oppure con un indirizzo di lista M3U.
 
-**Indirizzo dell'app:** https://uptekspa.github.io/vidaa-player/
+**Indirizzo dell'app:** https://lamiatv.github.io/vidaa-player/
 
 Nessun utente o password è scritto in questo repo: i dati restano solo nella memoria del browser della TV.
 
@@ -27,8 +27,8 @@ L'app ricorda l'ultimo canale guardato e riparte da lì.
 Si possono anche passare i dati nell'indirizzo, dopo il `#` (non arrivano a nessun server e vengono cancellati subito dalla barra):
 
 ```
-https://uptekspa.github.io/vidaa-player/#s=http://server:8080&u=UTENTE&p=PASSWORD
-https://uptekspa.github.io/vidaa-player/#m=http://indirizzo/lista.m3u
+https://lamiatv.github.io/vidaa-player/#s=http://server:8080&u=UTENTE&p=PASSWORD
+https://lamiatv.github.io/vidaa-player/#m=http://indirizzo/lista.m3u
 ```
 (`x=` imposta il proxy.)
 
@@ -47,7 +47,7 @@ Il proxy serve quindi **solo per le API**, non per il video.
 5. Copia l'indirizzo del worker, tipo `https://vidaa-proxy.NOMEACCOUNT.workers.dev`.
 6. (Fatto: in uso https://vidaa-player.vercel.app/api/proxy su Vercel.) Mettilo nel campo **Proxy** della schermata di accesso sulla TV, oppure scrivilo in [`config.js`](config.js) così è già pronto.
 
-Il worker non è un proxy aperto: risponde solo all'app (`https://uptekspa.github.io`) e solo per
+Il worker non è un proxy aperto: risponde solo all'app (`https://lamiatv.github.io`) e solo per
 `player_api.php`, `get.php`, `xmltv.php` (e liste `.m3u` se `ALLOW_M3U=1`). Facoltativo: in
 **Settings → Variables** si può aggiungere `ALLOWED_HOSTS` con il proprio server (es. `server.tv:8080`) per
 bloccare tutti gli altri. Il piano gratuito comprende 100.000 richieste al giorno.
