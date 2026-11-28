@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>TV Player</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="screen">
+  <h1>TV Player</h1>
+  <div class="tabs">
+    <button class="tab f" data-mode="xtream" id="tab-xtream">Xtream</button>
+    <button class="tab f" data-mode="m3u" id="tab-m3u">Lista M3U</button>
+  </div>
+  <div id="form-xtream" class="form">
+    <label>Server <small>(es. http://server.tv:8080)</small><input class="f" id="in-server" type="url" autocomplete="off" spellcheck="false"></label>
+    <label>Utente<input class="f" id="in-user" type="text" autocomplete="off" spellcheck="false"></label>
+    <label>Password<input class="f" id="in-pass" type="password" autocomplete="off"></label>
+  </div>
+  <div id="form-m3u" class="form hidden">
+    <label>Indirizzo della lista M3U<input class="f" id="in-m3u" type="url" autocomplete="off" spellcheck="false"></label>
+  </div>
+  <label class="small">Proxy https per le API <small>(lascia così se non sai cos'è)</small><input class="f" id="in-proxy" type="url" autocomplete="off" spellcheck="false"></label>
+  <button class="btn f" id="btn-login">Entra</button>
+  <div id="login-msg" class="msg"></div>
+  <div class="hint">Frecce per muoverti, OK per scrivere o confermare. I dati restano solo su questa TV.</div>
+</section>
+
+<!-- BROWSER -->
+<section id="browse" class="screen hidden">
+  <div class="col" id="col-menu">
+    <div class="col-title">Menu</div>
+    <div class="list" id="list-menu"></div>
+    <div class="keys">OK apri · Rosso: preferito</div>
+    <div class="account" id="account"></div>
+  </div>
+  <div class="col" id="col-cats">
+    <div class="col-title" id="cats-title">Categorie</div>
+    <div class="list" id="list-cats"></div>
+  </div>
+  <div class="col" id="col-items">
+    <div class="col-title" id="items-title">Canali</div>
+    <div class="list" id="list-items"></div>
+  </div>
+  <div id="browse-msg" class="toast hidden"></div>
+</section>
+
+<!-- PLAYER -->
+<section id="player" class="screen hidden">
+  <video id="video" playsinline></video>
+  <div id="osd" class="osd hidden">
+    <div class="osd-name" id="osd-name"></div>
+    <div class="osd-epg" id="osd-epg"></div>
+    <div class="osd-bar hidden" id="osd-bar"><div id="osd-prog"></div></div>
+    <div class="osd-time" id="osd-time"></div>
+    <div class="osd-hint" id="osd-hint"></div>
+  </div>
+  <div id="spinner" class="spinner hidden">Caricamento…</div>
+  <div id="player-msg" class="player-msg hidden"></div>
+</section>
+
+<script src="config.js"></script>
+<script src="vendor/hls.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
