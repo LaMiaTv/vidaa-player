@@ -44,7 +44,8 @@ button { font: inherit; }
 .col.active .row.cur .num { color: #333; }
 .row.empty { color: #6e7b8b; }
 .scroll-info { position: absolute; right: 8px; bottom: 0; font-size: 22px; color: #6e7b8b; }
-.keys { font-size: 22px; color: #8b98a8; padding: 12px 12px 0 12px; }
+.keys { font-size: 24px; color: #c9d1d9; padding: 12px 12px 0 12px; line-height: 1.5; }
+.keys b { color: #ffcc00; }
 .account { font-size: 22px; color: #6e7b8b; padding: 12px; line-height: 1.4; }
 .toast { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); background: #30363d; color: #fff; padding: 20px 40px; border-radius: 14px; font-size: 32px; max-width: 1500px; }
 

@@ -16,7 +16,8 @@
     CH_UP: [33, 427], CH_DOWN: [34, 428],
     PLAY: [415, 250, 179], PAUSE: [19], PLAYPAUSE: [179, 463], STOP: [413, 178],
     FF: [417, 228], RW: [412, 227],
-    RED: [403], INFO: [457]
+    RED: [403], INFO: [457],
+    PGUP: [9001], PGDN: [9002]
   };
   function is(k, name) { return KEY[name].indexOf(k) >= 0; }
 
@@ -614,8 +615,8 @@
 
   function browseKey(k) {
     var L = [lists.menu, lists.cats, lists.items][col];
-    if (is(k, 'UP') || is(k, 'DOWN') || is(k, 'CH_UP') || is(k, 'CH_DOWN')) {
-      var step = is(k, 'UP') ? -1 : is(k, 'DOWN') ? 1 : is(k, 'CH_UP') ? -L.rows() : L.rows();
+    if (is(k, 'UP') || is(k, 'DOWN') || is(k, 'CH_UP') || is(k, 'CH_DOWN') || is(k, 'PGUP') || is(k, 'PGDN')) {
+      var step = (is(k, 'UP') || is(k, 'CH_UP')) ? -1 : (is(k, 'DOWN') || is(k, 'CH_DOWN')) ? 1 : is(k, 'PGUP') ? -L.rows() : L.rows();
       if (Math.abs(step) > 1) {
         // pagina intera, senza ricominciare da capo
         var n = Math.max(0, Math.min(L.idx + step, L.items.length - 1));
@@ -752,8 +753,8 @@
     var it = playItem;
     $('osd-name').textContent = (it.num != null && isLive() ? it.num + '  ' : '') + it.name;
     $('osd-hint').textContent = isLive()
-      ? 'Su/Giù cambia canale · OK info · Indietro lista'
-      : '◀ ▶ indietro/avanti 30 s · OK pausa · Indietro lista';
+      ? 'CH+/CH- o 2/8 cambia canale · 5 info · 0 torna alla lista'
+      : '4/6 indietro/avanti 30 s · 5 pausa · 0 torna alla lista';
     $('osd-bar').classList.toggle('hidden', isLive());
     drawTime();
     $('osd').classList.remove('hidden');
@@ -896,6 +897,13 @@
     // Nei campi di testo il tasto Canc/Backspace serve a cancellare
     if (k === 8 && ae && ae.tagName === 'INPUT' && screen === 'login') return;
     var handled = false;
+    // Nel browser VIDAA frecce e Indietro non arrivano alla pagina: si usano i numeri
+    //   2 su · 8 giù · 4 sinistra · 6 destra · 5 OK · 0 indietro · 1/7 pagina su/giù · 9 preferito
+    if (screen !== 'login' && !(ae && ae.tagName === 'INPUT')) {
+      var NUM = { 50: 38, 56: 40, 52: 37, 54: 39, 53: 13, 48: 8, 49: 9001, 55: 9002, 57: 403,
+                  98: 38, 104: 40, 100: 37, 102: 39, 101: 13, 96: 8, 97: 9001, 103: 9002, 105: 403 };
+      if (NUM[k]) k = NUM[k];
+    }
     if (screen === 'login') handled = loginKey(k, e);
     else if (screen === 'browse') handled = browseKey(k);
     else if (screen === 'player') handled = playerKey(k);
