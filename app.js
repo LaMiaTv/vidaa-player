@@ -84,7 +84,7 @@
       // proxy.asp su IIS: il server è fisso nel file, si passa solo il percorso
       return p + sep + 'p=' + encodeURIComponent(url.replace(/^https?:\/\/[^\/]+\//i, ''));
     }
-    if (!/\.(php|aspx?|js)$/i.test(p.split('?')[0])) p += '/';
+    if (/^https?:\/\/[^\/?]+$/i.test(p)) p += '/'; // solo dominio: aggiunge la barra
     return p + sep + 'url=' + encodeURIComponent(url);
   }
 
