@@ -66,3 +66,8 @@ button { font: inherit; }
 .dbg { font-size: 18px; color: #4a5562; padding: 0 12px; }
 .row { cursor: pointer; }
 .row:focus { outline: none; }
+.txt.back { color: #8b98a8; }
+.col.active .row.cur .txt.back { color: #111; }
+.vodmenu { margin-top: 18px; display: flex; gap: 18px; }
+.vodmenu .mi { font-size: 32px; padding: 14px 28px; border-radius: 12px; background: rgba(255,255,255,.12); cursor: pointer; }
+.vodmenu .mi.cur { background: #ffcc00; color: #111; }

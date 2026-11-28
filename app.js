@@ -361,8 +361,12 @@
     // le immagini http su pagina https vengono provate in https dal browser; se falliscono si nascondono
     return '<img class="logo" src="' + esc(src) + '" onerror="this.style.visibility=\'hidden\'" alt="">';
   }
-  var renderSimple = function (x) { return '<span class="txt">' + esc(x.name) + '</span>'; };
+  // Riga "Indietro" in cima alle liste: così basta OK per tornare (il tasto Indietro della TV esce dal browser)
+  var BACK_ROW = { back: true, name: '‹ Indietro' };
+  function withBack(arr) { return [BACK_ROW].concat(arr || []); }
+  var renderSimple = function (x) { return '<span class="txt' + (x.back ? ' back' : '') + '">' + esc(x.name) + '</span>'; };
   var renderItem = function (x) {
+    if (x.back) return renderSimple(x);
     return (x.num != null ? '<span class="num">' + esc(x.num) + '</span>' : '') + logoHtml(x.logo) +
       '<span class="txt">' + (x.fav ? '<span class="fav">★ </span>' : '') + esc(x.name) + '</span>';
   };
@@ -526,8 +530,9 @@
       if (seq !== loadSeq) return;
       var favList = favItemsFor(sec.id);
       if (favList.length) cats = [{ id: '__fav', name: '★ Preferiti' }].concat(cats);
-      var ci = 0;
-      cats.forEach(function (c, j) { if (c.id === wantCat) ci = j; });
+      cats = withBack(cats);
+      var ci = cats.length > 1 ? 1 : 0;
+      cats.forEach(function (c, j) { if (!c.back && c.id === wantCat) ci = j; });
       lists.cats.set(cats, ci, 'Nessuna categoria');
       setCol(wantCat ? 2 : 1);
       loadItems(wantItem);
@@ -548,15 +553,16 @@
     var cat = lists.cats.current();
     itemsStack = [];
     $('items-title').textContent = section().itemsTitle + (cat ? ' · ' + cat.name : '');
-    if (!cat) { lists.items.set([], 0, ''); return; }
+    if (!cat || cat.back) { lists.items.set([], 0, ''); return; }
     var seq = ++loadSeq;
     lists.items.set([], 0, 'Caricamento…');
     var pr = cat.id === '__fav' ? Promise.resolve(favItemsFor(section().id)) : P.items(section().id, cat.id);
     pr.then(function (items) {
       if (seq !== loadSeq) return;
       items.forEach(function (it) { it.fav = !!favs[favKey(it)]; });
-      var ii = 0;
-      if (wantItem != null) items.forEach(function (it, j) { if (String(it.id) === String(wantItem)) ii = j; });
+      items = withBack(items);
+      var ii = items.length > 1 ? 1 : 0;
+      if (wantItem != null) items.forEach(function (it, j) { if (!it.back && String(it.id) === String(wantItem)) ii = j; });
       lists.items.set(items, ii, 'Nessun elemento in questa categoria');
     }, function (e) {
       if (seq !== loadSeq) return;
@@ -571,6 +577,7 @@
   function openItem() {
     var it = lists.items.current();
     if (!it) return;
+    if (it.back) { browseKey(KEY.BACK[0]); return; }
     if (it.type === 'series') {
       var seq = ++loadSeq;
       itemsStack.push({ items: lists.items.items, idx: lists.items.idx, title: $('items-title').textContent });
@@ -578,7 +585,7 @@
       lists.items.set([], 0, 'Caricamento episodi…');
       P.episodes(it.id).then(function (eps) {
         if (seq !== loadSeq) return;
-        lists.items.set(eps, 0, 'Nessun episodio');
+        lists.items.set(withBack(eps), eps.length ? 1 : 0, 'Nessun episodio');
       }, function (e) {
         if (seq !== loadSeq) return;
         lists.items.set([], 0, 'Errore: ' + e.message);
@@ -588,12 +595,15 @@
     var cat = lists.cats.current();
     cfg.last = { sec: section().id, cat: cat && cat.id, item: it.type === 'episode' ? null : it.id };
     saveCfg();
-    play(lists.items.items, lists.items.idx);
+    playSrc = lists.items.items;
+    var playable = playSrc.filter(function (x) { return !x.back; });
+    play(playable, playable.indexOf(it));
   }
+  var playSrc = null;
 
   function toggleFav() {
     var it = lists.items.current();
-    if (!it || it.type === 'episode') return;
+    if (!it || it.back || it.type === 'episode') return;
     var k = favKey(it);
     if (favs[k]) { delete favs[k]; it.fav = false; toast('Tolto dai preferiti'); }
     else {
@@ -633,7 +643,7 @@
     if (is(k, 'LEFT')) { if (col > 0) setCol(col - 1); return true; }
     if (is(k, 'OK')) {
       if (col === 0) activateMenu();
-      else if (col === 1) { loadItems(); setCol(2); }
+      else if (col === 1) { var c1 = lists.cats.current(); if (c1 && c1.back) setCol(0); else { loadItems(); setCol(2); } }
       else openItem();
       return true;
     }
@@ -753,9 +763,9 @@
     var it = playItem;
     $('osd-name').textContent = (it.num != null && isLive() ? it.num + '  ' : '') + it.name;
     var arrows = document.body.classList.contains('arrows');
-    $('osd-hint').textContent = arrows ? (isLive() ? 'Su/Giù cambia canale · OK info · Indietro lista' : '◀ ▶ indietro/avanti 30 s · OK pausa · Indietro lista') : isLive()
-      ? 'CH+/CH- o 2/8 cambia canale · 5 info · 0 torna alla lista'
-      : '4/6 indietro/avanti 30 s · 5 pausa · 0 torna alla lista';
+    $('osd-hint').textContent = isLive()
+      ? (arrows ? 'Su/Giù o CH+/CH- cambia canale · OK torna alla lista' : 'CH+/CH- cambia canale · OK torna alla lista')
+      : 'OK apre il menu (pausa, avanti, indietro, lista)';
     $('osd-bar').classList.toggle('hidden', isLive());
     drawTime();
     $('osd').classList.remove('hidden');
@@ -786,11 +796,12 @@
 
   function exitPlayer() {
     clearTimeout(chTimer);
+    if (vodMenu) { vodMenu = null; drawMenu(); }
     stopVideo();
     $('spinner').classList.add('hidden');
     $('osd').classList.add('hidden');
     show('browse');
-    if (playList === lists.items.items) { lists.items.idx = playIdx; }
+    if (playSrc === lists.items.items) { var j = playSrc.indexOf(playList[playIdx]); if (j >= 0) lists.items.idx = j; }
     lists.items.draw();
   }
 
@@ -800,8 +811,46 @@
     showOsd(false);
   }
 
+  // Menu del lettore per film/serie (si usa con CH+/CH- e OK)
+  var vodMenu = null;
+  function menuOptions() {
+    return [v.paused ? '▶ Riprendi' : '❚❚ Pausa', '« Indietro 30 s', '» Avanti 30 s', '‹ Torna alla lista'];
+  }
+  function drawMenu() {
+    var el = $('vodmenu');
+    if (!vodMenu) { el.classList.add('hidden'); return; }
+    el.innerHTML = menuOptions().map(function (t, i) {
+      return '<span class="mi' + (i === vodMenu.idx ? ' cur' : '') + '" data-m="' + i + '">' + esc(t) + '</span>';
+    }).join('');
+    el.classList.remove('hidden');
+    $('osd').classList.remove('hidden');
+    clearTimeout(osdTimer);
+  }
+  function openMenu() { vodMenu = { idx: 0 }; drawTime(); drawMenu(); }
+  function closeMenu() { vodMenu = null; drawMenu(); showOsd(false); }
+  function menuSelect(i) {
+    if (i === 0) { if (v.paused) v.play(); else v.pause(); closeMenu(); }
+    else if (i === 1) { seek(-30); drawMenu(); }
+    else if (i === 2) { seek(30); drawMenu(); }
+    else { vodMenu = null; drawMenu(); exitPlayer(); }
+  }
+  $('vodmenu').addEventListener('click', function (ev) {
+    var t = ev.target; if (!t.getAttribute || t.getAttribute('data-m') == null) return;
+    if (!vodMenu) vodMenu = { idx: 0 };
+    vodMenu.idx = Number(t.getAttribute('data-m')); menuSelect(vodMenu.idx);
+  });
+
   function playerKey(k) {
+    if (vodMenu) {
+      if (is(k, 'UP') || is(k, 'CH_UP') || is(k, 'LEFT')) { vodMenu.idx = (vodMenu.idx + 3) % 4; drawMenu(); return true; }
+      if (is(k, 'DOWN') || is(k, 'CH_DOWN') || is(k, 'RIGHT')) { vodMenu.idx = (vodMenu.idx + 1) % 4; drawMenu(); return true; }
+      if (is(k, 'OK')) { menuSelect(vodMenu.idx); return true; }
+      if (is(k, 'BACK')) { closeMenu(); return true; }
+    }
     if (is(k, 'BACK') || is(k, 'STOP')) { exitPlayer(); return true; }
+    // TV in diretta: OK torna alla lista dei canali
+    if (isLive() && is(k, 'OK')) { exitPlayer(); return true; }
+    if (!isLive() && is(k, 'OK')) { openMenu(); return true; }
     if (isLive() && (is(k, 'UP') || is(k, 'DOWN') || is(k, 'CH_UP') || is(k, 'CH_DOWN'))) {
       var d = (is(k, 'UP') || is(k, 'CH_UP')) ? -1 : 1;
       if (playList.length > 1) {
