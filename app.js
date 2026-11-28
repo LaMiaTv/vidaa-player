@@ -899,6 +899,11 @@
     if (screen === 'login') handled = loginKey(k, e);
     else if (screen === 'browse') handled = browseKey(k);
     else if (screen === 'player') handled = playerKey(k);
+    if (!handled && is(k, 'BACK') && !(ae && ae.tagName === 'INPUT')) {
+      // livello più alto: come chiede la guida VIDAA, Indietro chiude l'app
+      handled = true;
+      exitApp();
+    }
     if (handled) {
       if (is(k, 'BACK')) lastBackKey = Date.now();
       e.preventDefault(); e.stopPropagation();
@@ -914,6 +919,12 @@
   // Il tasto Indietro della TV fa "pagina precedente": teniamo una voce finta nella cronologia
   // e la usiamo come Indietro dentro l'app. Al livello più alto si esce davvero.
   var lastBackKey = 0;
+  function exitApp() {
+    try { if (typeof window.Hisense_Exit === 'function') { window.Hisense_Exit(); return; } } catch (e) {}
+    try { window.close(); } catch (e) {}
+    // nel browser normale window.close() non fa nulla: si torna alla pagina precedente
+    setTimeout(function () { try { history.go(-2); } catch (e) {} }, 300);
+  }
   function armBack() { try { history.pushState({ vp: 1 }, '', location.href); } catch (e) {} }
   window.addEventListener('popstate', function () {
     if (Date.now() - lastBackKey < 600) { armBack(); return; } // già gestito dal tasto
